@@ -1,5 +1,5 @@
 {
-  "name": "sdocx",
+  "name": "samsung-notes",
   "version": "0.1.0",
   "description": "Read Samsung Notes .sdocx files: pages, handwriting, typed text, images and shapes — and render them to SVG, canvas or a vector PDF.",
   "keywords": [

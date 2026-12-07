@@ -1,4 +1,4 @@
-# sdocx
+# samsung-notes
 
 Read Samsung Notes .sdocx files: pages, handwriting, typed text, images and shapes — and render them to SVG, canvas or a vector PDF.
 
@@ -7,13 +7,13 @@ Read Samsung Notes .sdocx files: pages, handwriting, typed text, images and shap
 ## Install
 
 ```sh
-npm install sdocx
+npm install samsung-notes
 ```
 
 ## Usage
 
 ```ts
-import { parseSdocx, buildScenes, sceneToSvg, scenesToPdf, plainText } from "sdocx";
+import { parseSdocx, buildScenes, sceneToSvg, scenesToPdf, plainText } from "samsung-notes";
 
 const note = parseSdocx(new Uint8Array(await file.arrayBuffer()));
 console.log(note.title, note.pages.length, plainText(note));
