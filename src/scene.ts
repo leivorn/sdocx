@@ -3,7 +3,7 @@
 // what you see on screen is what lands in the PDF.
 
 import { getStroke } from "perfect-freehand";
-import type { ImageObject, Note, Page, Paragraph, RGBA, RichText, Span, Stroke } from "./parse";
+import type { ImageObject, Note, Page, Paragraph, Rect, RGBA, RichText, Span, Stroke } from "./parse";
 
 // Samsung Notes sets typed text in Roboto; matching it keeps line breaks where the app put
 // them. The page injects its self-hosted Roboto via setNoteFont().
@@ -38,6 +38,23 @@ export interface ImageItem {
   w: number;
   h: number;
   mediaId: number;
+  /** Part of the bitmap shown (source pixels); null = all of it. */
+  crop: Rect | null;
+  /** Rotation (degrees) about the picture's centre. */
+  angle: number;
+}
+
+/** A page of an imported PDF, drawn first so ink and text sit on top of it. */
+export interface PdfItem {
+  kind: "pdf";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  mediaId: number;
+  pageIndex: number;
+  /** No box in the file: fit the PDF page to the width (keeping its shape) at the top. */
+  fit: boolean;
 }
 
 export interface InkItem {
@@ -56,7 +73,7 @@ export interface ShapeItem {
   fill: RGBA | null;
 }
 
-export type SceneItem = TextRun | ImageItem | InkItem | ShapeItem;
+export type SceneItem = PdfItem | TextRun | ImageItem | InkItem | ShapeItem;
 
 export interface Scene {
   width: number;
@@ -81,6 +98,14 @@ export function buildScenes(note: Note, measure: Measure): Scene[] {
   const sections = note.body?.sections ?? [];
   return note.pages.map((page, i) => {
     const items: SceneItem[] = [];
+    for (const b of page.pdfs) {
+      const r = b.rect;
+      items.push(
+        r
+          ? { kind: "pdf", x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0, mediaId: b.mediaId, pageIndex: b.pageIndex, fit: false }
+          : { kind: "pdf", x: 0, y: 0, w: page.width, h: page.height, mediaId: b.mediaId, pageIndex: b.pageIndex, fit: true },
+      );
+    }
     const scale = textScale(page);
     const body = note.body;
     // Pictures on the page push body text below them (Samsung's default "top and bottom"
@@ -127,7 +152,7 @@ export function buildScenes(note: Note, measure: Measure): Scene[] {
 
 function imageItem(o: ImageObject): ImageItem {
   const r = o.rect;
-  return { kind: "image", x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0, mediaId: o.mediaId };
+  return { kind: "image", x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0, mediaId: o.mediaId, crop: o.crop ?? null, angle: o.angle || 0 };
 }
 
 // ---------------------------------------------------------------- ink
@@ -420,7 +445,7 @@ export function layoutText(
           h *= maxW / w;
           w = maxW;
         }
-        out.push({ kind: "image", x: lineLeft, y, w, h, mediaId: im.obj.mediaId });
+        out.push({ kind: "image", x: lineLeft, y, w, h, mediaId: im.obj.mediaId, crop: im.obj.crop ?? null, angle: 0 });
         y += h + 6 * scale;
       }
     };
@@ -521,6 +546,12 @@ function isCJK(ch: string | undefined) {
   if (!ch) return false;
   const c = ch.charCodeAt(0);
   return (c >= 0x3000 && c <= 0x9fff) || (c >= 0xac00 && c <= 0xd7af) || (c >= 0xf900 && c <= 0xfaff);
+}
+
+/** Where a PDF item lands once the source page's shape is known (fit items keep its shape). */
+export function placePdf(it: PdfItem, srcW: number, srcH: number): { x: number; y: number; w: number; h: number } {
+  if (!it.fit || !(srcW > 0 && srcH > 0)) return { x: it.x, y: it.y, w: it.w, h: it.h };
+  return { x: it.x, y: it.y, w: it.w, h: (it.w * srcH) / srcW };
 }
 
 /** Plain text of the whole note, for copy / .txt / Markdown export. */

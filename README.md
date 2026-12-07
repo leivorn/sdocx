@@ -13,7 +13,7 @@ npm install samsung-notes
 ## Usage
 
 ```ts
-import { parseSdocx, buildScenes, sceneToSvg, scenesToPdf, plainText } from "samsung-notes";
+import { parseSdocx, buildScenes, sceneToSvg, scenesToPdf, loadNoteFonts, plainText } from "samsung-notes";
 
 const note = parseSdocx(new Uint8Array(await file.arrayBuffer()));
 console.log(note.title, note.pages.length, plainText(note));
@@ -23,14 +23,18 @@ const ctx = document.createElement("canvas").getContext("2d")!;
 const scenes = buildScenes(note, (text, font) => ((ctx.font = font), ctx.measureText(text).width));
 
 const svg = sceneToSvg(scenes[0], (mediaId) => null /* or a URL for note.media.get(mediaId) */);
-const pdfBytes = await scenesToPdf(note, scenes, note.title || "note");
+// Roboto-Regular/Bold/Italic/BoldItalic.ttf served from a folder of yours give real,
+// searchable text; without fonts the typed text goes in as a bitmap layer.
+const fonts = await loadNoteFonts("/fonts/roboto/");
+const { bytes: pdfBytes } = await scenesToPdf(note, scenes, note.title || "note", { fonts });
 ```
 
 ## What it handles
 
-- Handwriting, highlighter and shapes are written to the PDF as vector paths; typed text is drawn as a high-resolution raster layer (it is not selectable).
-- Text layout follows Samsung Notes' own scaling (page width / 360) and uses Roboto when available.
-- Not rendered: special pen textures (drawn as a pressure pen), imported-PDF backgrounds, voice recordings and web cards.
+- Handwriting, highlighter and shapes are written to the PDF as vector paths. With the Roboto fonts passed in, typed text is real, selectable and searchable text; runs Roboto doesn't cover (CJK, emoji) — and all text when no fonts are given — go in as a high-resolution bitmap layer.
+- Imported PDFs (notes written on top of a PDF) are copied into the output PDF as vector pages. On screen and in canvas renders they are drawn with pdf.js, which runs in the browser only and is loaded on demand: copy pdfjs-dist's cmaps/ and wasm/ folders to your site and point setPdfjsAssets at them (default /pdfjs/).
+- Image crop boxes are honoured. Text layout follows Samsung Notes' own scaling (page width / 360).
+- Not rendered: special pen textures (drawn as a pressure pen), tables, voice recordings and web cards.
 
 ## Credits
 

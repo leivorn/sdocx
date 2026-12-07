@@ -1,6 +1,6 @@
 {
   "name": "samsung-notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Read Samsung Notes .sdocx files: pages, handwriting, typed text, images and shapes — and render them to SVG, canvas or a vector PDF.",
   "keywords": [
     "samsung-notes",
@@ -41,6 +41,8 @@
   "dependencies": {
     "fflate": "^0.8.3",
     "pdf-lib": "^1.17.1",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "pdfjs-dist": "^6.5.438",
     "perfect-freehand": "^1.2.3"
   },
   "devDependencies": {

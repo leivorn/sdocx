@@ -67,6 +67,8 @@ export interface ImageObject {
   rect: Rect;
   angle: number;
   mediaId: number;
+  /** Part of the source bitmap shown, in its pixels (a picture cropped in Samsung Notes). */
+  crop: Rect | null;
 }
 
 export interface ShapeObject {
@@ -80,9 +82,15 @@ export interface ShapeObject {
 
 export type PageObject = Stroke | TextBox | ImageObject | ShapeObject;
 
+/** A page of an imported PDF drawn under the page's ink (students annotating slides). */
 export interface PdfBackground {
+  /** Media bind id of the embedded PDF file. */
   mediaId: number;
+  /** Zero-based page of that PDF. */
   pageIndex: number;
+  /** Where the PDF page is drawn, in page units; null when the file gives no usable box
+   *  (the PDF page is then fitted to the page width). */
+  rect: Rect | null;
 }
 
 export interface Page {
@@ -90,7 +98,8 @@ export interface Page {
   width: number;
   height: number;
   background: RGBA | null;
-  pdf: PdfBackground | null;
+  /** Imported-PDF pages under this page, in drawing order (usually one). */
+  pdfs: PdfBackground[];
   objects: PageObject[];
 }
 
@@ -173,7 +182,7 @@ export function parseSdocx(zipBytes: Uint8Array): Note {
 }
 
 function isBlank(p: Page) {
-  return p.objects.length === 0 && !p.pdf;
+  return p.objects.length === 0 && p.pdfs.length === 0;
 }
 
 function parsePageOrder(bytes: Uint8Array | undefined): string[] {
@@ -357,7 +366,7 @@ function parsePage(bytes: Uint8Array, strings: Map<number, string>, warnings: st
   // Optional page properties, in mask-bit order.
   r.pos = propertyOffset;
   let background: RGBA | null = null;
-  let pdf: PdfBackground | null = null;
+  const pdfs: PdfBackground[] = [];
   let propsEnd = -1;
   try {
     if (mask & 0x1) r.skip(32);
@@ -376,8 +385,11 @@ function parsePage(bytes: Uint8Array, strings: Map<number, string>, warnings: st
       for (let i = 0; i < n; i++) {
         const fileId = r.i32();
         const pageIndex = r.i32();
-        r.skip(16);
-        if (i === 0) pdf = { mediaId: fileId, pageIndex };
+        // Newer files store the box as four int32, older ones (< 2034) as four float32.
+        const box = formatVersion >= 2034 ? [r.i32(), r.i32(), r.i32(), r.i32()] : [r.f32(), r.f32(), r.f32(), r.f32()];
+        const [x0, y0, x1, y1] = box;
+        const ok = box.every((v) => Number.isFinite(v) && Math.abs(v) < 1e6) && x1 - x0 > 1 && y1 - y0 > 1;
+        if (fileId >= 0 && pageIndex >= 0) pdfs.push({ mediaId: fileId, pageIndex, rect: ok ? { x0, y0, x1, y1 } : null });
       }
     }
     if (mask & 0x200) r.u32();
@@ -399,7 +411,6 @@ function parsePage(bytes: Uint8Array, strings: Map<number, string>, warnings: st
   } catch {
     propsEnd = -1;
   }
-  void formatVersion;
 
   // Classic pages point straight at the layer section. One variant instead points at a
   // 60-byte opaque trailer; there the layer section starts where the properties end.
@@ -428,7 +439,7 @@ function parsePage(bytes: Uint8Array, strings: Map<number, string>, warnings: st
   layers.sort((a, b) => a.n - b.n);
   for (const l of layers) if (!l.hidden) objects.push(...l.objects);
 
-  return { id, width, height, background, pdf, objects };
+  return { id, width, height, background, pdfs, objects };
 }
 
 function argb(v: number): RGBA {
@@ -455,6 +466,7 @@ function readObject(r: Reader, strings: Map<number, string>, out: PageObject[], 
 interface Records {
   base?: Reader;
   stroke?: Reader;
+  imageOwn?: Reader;
   shapeBase?: Reader;
   shape?: Reader;
   line?: Reader;
@@ -470,6 +482,7 @@ export function splitRecords(r: Reader): Records {
     const rec = new Reader(r.bytes, start, start + size);
     if (type === 0) out.base = rec;
     else if (type === 1) out.stroke = rec;
+    else if (type === 3) out.imageOwn = rec;
     else if (type === 6) out.shapeBase = rec;
     else if (type === 7) out.shape = rec;
     else if (type === 8) out.line = rec;
@@ -501,7 +514,7 @@ export function decodeObject(type: number, payload: Reader, strings: Map<number,
   }
   if (type === 2 && shape.text) return { kind: "text", rect: base.rect, angle: base.angle, text: shape.text };
   if (type === 3 && shape.imageId !== null)
-    return { kind: "image", rect: base.rect, angle: base.angle, mediaId: shape.imageId };
+    return { kind: "image", rect: base.rect, angle: base.angle, mediaId: shape.imageId, crop: recs.imageOwn ? parseImageCrop(recs.imageOwn) : null };
   return null;
 }
 
@@ -573,6 +586,25 @@ export function parseShapeRecord(r: Reader): ShapeRecord {
     }
   }
   return { text, imageId, path, fill };
+}
+
+/**
+ * The image's own record: optional display extras. Its first field group may carry the
+ * crop box (four int32, source-bitmap pixels) set when a picture is cropped in the app.
+ * Only read when no unknown field precedes it.
+ */
+export function parseImageCrop(r: Reader): Rect | null {
+  try {
+    const h = header(r);
+    const group1 = h.fields & 0xff;
+    if (!h.flex || !(group1 & 0x02) || group1 & 0x01) return null;
+    r.pos = h.start + h.flex;
+    const x0 = r.i32(), y0 = r.i32(), x1 = r.i32(), y1 = r.i32();
+    if (x0 < 0 || y0 < 0 || x1 - x0 < 1 || y1 - y0 < 1) return null;
+    return { x0, y0, x1, y1 };
+  } catch {
+    return null;
+  }
 }
 
 /** Shape-base record: the outline colour and width of a shape. */
