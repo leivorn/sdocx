@@ -1,0 +1,49 @@
+{
+  "name": "sdocx",
+  "version": "0.1.0",
+  "description": "Read Samsung Notes .sdocx files: pages, handwriting, typed text, images and shapes — and render them to SVG, canvas or a vector PDF.",
+  "keywords": [
+    "samsung-notes",
+    "sdocx",
+    "s-pen",
+    "handwriting",
+    "pdf",
+    "svg"
+  ],
+  "homepage": "https://unstuckfile.com/samsung-notes-viewer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leivorn/sdocx.git"
+  },
+  "bugs": {
+    "url": "https://github.com/leivorn/sdocx/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p . && node fix-ext.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "pdf-lib": "^1.17.1",
+    "perfect-freehand": "^1.2.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}
