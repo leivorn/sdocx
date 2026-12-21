@@ -4,6 +4,25 @@ Read Samsung Notes .sdocx files: pages, handwriting, typed text, images and shap
 
 **Try it in the browser:** [unstuckfile.com/samsung-notes-viewer](https://unstuckfile.com/samsung-notes-viewer) — the same code, running on your device, nothing uploaded.
 
+## Check the rendering with a known file
+
+[Open the two-page hiking note](https://unstuckfile.com/samsung-notes-viewer?sample&utm_source=github&utm_medium=referral&utm_campaign=sdocx) or [inspect the page layers](https://leivorn.github.io/sdocx/). These examples were generated for the open-source reader. They contain no personal notes and have not been round-tripped through a Galaxy device.
+
+| Input | Expected result in samsung-notes 0.2.0 |
+| --- | --- |
+| [hike-plan.sdocx](https://unstuckfile.com/samples/hike-plan.sdocx) | 2 pages, 38 strokes, 9 text boxes. Page 2 has a PDF background and a cropped image. |
+| [two-notes.zip](https://unstuckfile.com/samples/two-notes.zip) | Two folders, one note in each. The first is the same two-page plan. The second is the one-page route card. |
+
+To reproduce the counts, download both files to the root of a checkout of [this repository](https://github.com/leivorn/sdocx). On Node.js 22 or later, run:
+
+```sh
+npm install
+npm run build
+node examples/smoke-test.mjs hike-plan.sdocx two-notes.zip
+```
+
+The [check](https://github.com/leivorn/sdocx/blob/main/examples/smoke-test.mjs) reads these two fixtures locally. It unpacks the outer ZIP before passing each SDOCX to the parser. Matching object counts do not guarantee identical layout. To check placement, [preview the two-note archive](https://unstuckfile.com/batch-convert-samsung-notes?sample&utm_source=github&utm_medium=referral&utm_campaign=sdocx_batch) and look for the ink over the route card. The web app handles the batch workflow separately from this package. For bug reports, use synthetic reproductions and keep personal notes private.
+
 ## Install
 
 ```sh

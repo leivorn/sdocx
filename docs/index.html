@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside a Samsung Notes file · SDOCX field guide</title>
+  <meta name="description" content="Explore the ink, typed text and imported PDF in a two-page SDOCX sample. Reproduce the page and media counts locally with the samsung-notes parser.">
+  <link rel="canonical" href="https://leivorn.github.io/sdocx/">
+  <meta name="theme-color" content="#f8f8f4">
+  <style>
+    :root {
+      --paper:#f8f8f4; --ink:#18233a; --muted:#505d71; --line:#d6dcd9;
+      --blue:#264eae; --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+    main, header, footer { width:min(1104px,91%); margin:auto }
+    header, footer, .brand, .actions { display:flex; align-items:center; gap:14px; flex-wrap:wrap }
+    header, footer { justify-content:space-between; padding:22px 0; font-size:14px }
+    header { border-bottom:1px solid var(--line) }
+    .brand { font-weight:700; font-size:18px; letter-spacing:-.035em; gap:10px }
+    .brand svg { width:34px; height:34px }
+    .brand span { font-weight:450; color:var(--muted) }
+    a { color:var(--blue); text-underline-offset:4px; text-decoration-thickness:1px }
+    a:hover { color:#0b3081; text-decoration-thickness:2px }
+    :focus-visible { outline:3px solid #df7927; outline-offset:4px; border-radius:5px }
+    header a { color:var(--ink); text-decoration:none; font-family:var(--mono); font-size:13px }
+    h1, h2, p { margin:0 }
+    h1, h2 { line-height:1.12; letter-spacing:-.042em; text-wrap:balance }
+    h1 { margin:8px 0 14px; font-size:clamp(40px,5.6vw,76px); font-weight:630 }
+    h1 em { margin-inline:.025em .06em; font-family:Georgia,serif; font-weight:400; color:var(--blue) }
+    h2 { font-size:clamp(30px,3.6vw,44px) }
+    .controls h2 { font-size:clamp(25px,2.6vw,34px) }
+    .kicker, dt, .tag { font:600 12px/1.4 var(--mono); color:var(--blue); letter-spacing:.08em; text-transform:uppercase }
+    .intro { padding:clamp(32px,5vw,64px) 0 32px }
+    .intro p { max-width:69ch; font-size:clamp(17px,1.6vw,20px); color:var(--muted); line-height:1.48 }
+    code, pre { font-family:var(--mono); font-size:.91em }
+    :not(pre)>code { overflow-wrap:anywhere; color:#234388 }
+    .sr { position:absolute; clip-path:inset(50%); height:1px; width:1px; overflow:hidden; white-space:nowrap }
+    fieldset { padding:0; border:0; margin:0; min-width:0 }
+    .explorer { display:grid; grid-template-columns:minmax(305px,.83fr) minmax(0,1.17fr); background:white; border:1px solid var(--line); border-radius:20px; overflow:hidden; box-shadow:0 12px 42px #1d35520a }
+    .controls { padding:clamp(21px,3vw,40px); min-width:0 }
+    .switch { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin:0 0 26px; background:#eef1f5; border-radius:12px }
+    .switch label { cursor:pointer; min-height:44px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:14px; border-radius:9px; font-weight:600 }
+    label small { font:12px var(--mono); opacity:.84 }
+    .switch label:hover { background:white }
+    #one:checked ~ .explorer label[for=one], #two:checked ~ .explorer label[for=two] { background:var(--blue); color:#fff }
+    #one:focus-visible ~ .explorer label[for=one], #two:focus-visible ~ .explorer label[for=two] { outline:3px solid #df7927; outline-offset:2px }
+    #one:checked ~ .explorer .two, #two:checked ~ .explorer .one { display:none }
+    .controls p { margin-top:12px; color:var(--muted); line-height:1.55 }
+    dl { margin:24px 0 0; display:grid; grid-template-columns:1fr 1fr; gap:17px 12px }
+    dl div { display:flex; flex-direction:column-reverse; justify-content:flex-end; border-top:1px solid var(--line); padding-top:8px }
+    dt { font-size:11px; color:var(--muted); letter-spacing:.045em }
+    dd { margin:0; font-size:30px; font-weight:600; letter-spacing:-.04em; line-height:1.35; font-variant-numeric:tabular-nums }
+    figure { position:relative; margin:0; min-width:0; display:flex; flex-direction:column; justify-content:center; padding:16px; color:#e6f2ff; background-color:#122746; background-image:radial-gradient(#ffffff24 .8px,transparent 1px); background-size:17px 17px }
+    .drawing { width:100%; height:auto; display:block; font-family:inherit }
+    .tag, figcaption { color:#c9def4; margin:0 6px }
+    .tag { display:flex; justify-content:space-between; gap:4px; font-size:11px }
+    figcaption { font-size:13px; line-height:1.4 }
+    .actions { margin:20px 0 0; justify-content:space-between; color:var(--muted); font-size:15px }
+    .primary { display:inline-block; padding:12px 20px; border-radius:10px; background:var(--blue); color:#fff; font-weight:600; text-decoration:none }
+    .primary:hover { background:#193c93; color:#fff }
+    .actions span { flex:1 1 300px }
+    .block { border-top:1px solid var(--line); margin-top:clamp(36px,5.8vw,76px); padding-top:32px }
+    .explain { display:grid; grid-template-columns:1fr 1.2fr; align-items:start; gap:clamp(20px,4vw,64px) }
+    .block h2 { margin:9px 0 21px }
+    .body p+p { margin-top:14px }
+    .body { color:var(--muted) }
+    pre { background:#11233f; color:#eff5fc; margin:0; padding:22px 24px; border-radius:14px; font-size:14px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2 }
+    pre b { color:#80e6ce; font-weight:500 }
+    pre i { color:#b8cce3; font-style:normal }
+    .steps { padding-left:1.5em; margin:0 0 20px; max-width:76ch }
+    li { padding-left:6px; margin-top:10px }
+    li::marker { color:var(--blue); font-family:var(--mono) }
+    table { width:100%; border-collapse:collapse; font-size:15px; margin:32px 0 16px; font-variant-numeric:tabular-nums }
+    th,td { border-bottom:1px solid var(--line); text-align:right; padding:12px 10px }
+    th:first-child { text-align:left; padding-left:0 }
+    thead th { color:var(--muted); font-weight:500 }
+    caption { text-align:left; font-weight:650; font-size:20px; letter-spacing:-.02em }
+    .fine { color:var(--muted); font-size:14px; max-width:90ch }
+    .fine + .fine { margin-top:10px }
+    footer { margin-top:48px; border-top:1px solid var(--line); padding-bottom:36px; color:var(--muted) }
+    footer nav { display:flex; gap:20px }
+    @media(max-width:850px) {
+      .explorer,.explain { grid-template-columns:minmax(0,1fr) }
+      .drawing { max-width:570px; margin:auto }
+      .switch { margin-bottom:18px }
+      dl { grid-template-columns:repeat(4,1fr); margin-top:16px }
+      .actions { align-items:flex-start }
+      .block h2 { margin-bottom:16px }
+    }
+    @media(max-width:580px) {
+      header { padding:14px 0 }
+      h1 { font-size:clamp(32px,9.5vw,40px) }
+      h1 em { white-space:nowrap }
+      .brand { font-size:16px }
+      header a { font-size:12px }
+      .intro { padding-bottom:22px }
+      .controls { padding:16px }
+      .switch label { font-size:13px; gap:5px }
+      .controls p { font-size:15px; margin-top:8px }
+      figure { padding:13px 6px }
+      .tag { font-size:10px }
+      dd { font-size:24px }
+      dt { font-size:10px }
+      dl { gap:8px }
+      pre { padding:16px; font-size:13px }
+      .primary { width:100%; text-align:center }
+      thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+      tr { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:15px; gap:4px }
+      th:first-child { grid-column:1/-1; padding:4px 0; border:0 }
+      td { text-align:left; padding:4px 0 10px }
+      td::before { content:attr(data-label); display:block; color:var(--muted); font-size:12px }
+      .brand span { display:none }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#264eae"/><path d="m6 21 11 6 11-6M6 16l11 6 11-6" stroke="#a3e5d8" stroke-width="2" fill="none"/><path d="M6 11 17 5l11 6-11 6Z" fill="white"/></svg>
+    SDOCX <span>Field guide</span>
+  </div>
+  <a href="https://github.com/leivorn/sdocx">leivorn/sdocx ↗</a>
+</header>
+<main>
+  <section class="intro">
+    <div class="kicker">Unstuck · Parser notes / 01</div>
+    <h1>Inside a <em>Samsung Notes</em> file</h1>
+    <p>Where does the handwriting go when you annotate a PDF? Switch between two pages of a synthetic hiking note to see what the SDOCX reader finds.</p>
+  </section>
+  <fieldset>
+    <legend class="sr">Choose a sample page to inspect</legend>
+    <input class="sr" type="radio" name="page" id="one" aria-labelledby="first-label" aria-controls="first-data">
+    <input class="sr" type="radio" name="page" id="two" aria-labelledby="second-label" aria-controls="second-data" checked>
+    <div class="explorer">
+      <div class="controls">
+        <div class="switch">
+          <label id="first-label" for="one"><small>01</small> Hike plan</label>
+          <label id="second-label" for="two"><small>02</small> Route card</label>
+        </div>
+        <div aria-live="polite">
+          <div id="first-data" class="one">
+            <h2>A checklist on paper</h2>
+            <p>Eight text boxes and 30 pen strokes share a page with a photo. The image object points to a full 480 × 300 PNG in the note’s media collection.</p>
+            <dl>
+              <div><dt>Strokes</dt><dd>30</dd></div><div><dt>Text boxes</dt><dd>8</dd></div>
+              <div><dt>Images</dt><dd>1</dd></div><div><dt>PDF layers</dt><dd>0</dd></div>
+            </dl>
+          </div>
+          <div id="second-data" class="two">
+            <h2>Ink on a PDF handout</h2>
+            <p>The route table lives in an embedded PDF. Eight pen strokes sit above it, along with a text box and a cropped view of the same photo used on page one.</p>
+            <dl>
+              <div><dt>Strokes</dt><dd>8</dd></div><div><dt>Text boxes</dt><dd>1</dd></div>
+              <div><dt>Images</dt><dd>1</dd></div><div><dt>PDF layers</dt><dd>1</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <figure>
+        <div class="tag"><span>hike-plan.sdocx</span><span class="one">Page 01 / 02</span><span class="two">Page 02 / 02</span></div>
+        <svg viewBox="0 0 620 392" class="drawing" aria-hidden="true">
+          <defs>
+            <rect id="sheet" width="200" height="242" rx="7"/>
+            <g id="photo">
+              <rect width="76" height="48" rx="3" fill="#91c9e7"/>
+              <path fill="#378587" d="M0 38 27 10 46 32 55 23 76 41V48H0Z"/>
+              <path fill="#d9ffff" d="m20 18 7-8 11 13-9-4-3 3Z"/>
+              <circle cx="58" cy="11" r="5" fill="#fff4c2"/>
+              <path d="M0 39h76" stroke="#98e8e3" stroke-width="5"/>
+            </g>
+            <pattern id="lines" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0H16" stroke="#bccedd" stroke-width="1.4"/></pattern>
+            <pattern id="grid" width="53" height="19" patternUnits="userSpaceOnUse"><path d="M0 0H53V19" fill="none" stroke="#526d97" stroke-width="1"/></pattern>
+          </defs>
+          <g fill="none" stroke="#8dadce" stroke-dasharray="3 5">
+            <path d="M35 124V290M262 17V183M446 102V268M218 210V376"/>
+          </g>
+          <!-- Grouped for explanation. Stroke and text records share the page's objects array. -->
+          <g transform="matrix(.92 .43 -.94 .445 262 182)">
+            <use href="#sheet" y="5" fill="#7f9cb7"/>
+            <use href="#sheet" fill="#f4f6fa" stroke="#eaf4ff" stroke-width="2"/>
+            <g class="one"><rect x="18" y="17" width="164" height="200" fill="url(#lines)"/><path d="M34 22V216" stroke="#fda58f"/></g>
+            <g class="two">
+              <rect x="20" y="20" width="84" height="7" rx="3" fill="#224770"/>
+              <rect x="20" y="40" width="160" height="18" fill="#7794ba"/>
+              <rect x="20" y="58" width="160" height="114" fill="url(#grid)" stroke="#526d97"/>
+              <rect x="20" y="110" width="160" height="15" fill="#f5d895" opacity=".8"/>
+              <path d="M20 196h132M20 205h86" stroke="#7794ba" stroke-width="4"/>
+            </g>
+          </g>
+          <g transform="matrix(.92 .43 -.94 .445 262 100)">
+            <use href="#sheet" fill="#5dd5c7" fill-opacity=".28" stroke="#9af1e2" stroke-width="2.2"/>
+            <g class="one">
+              <use href="#photo" x="102" y="20"/>
+              <rect x="19" y="23" width="68" height="9" rx="3" fill="#bdf9e8"/>
+              <path d="M36 94h86M36 116h110M36 138h70M36 160h80M36 182h110" fill="none" stroke="#254e69" stroke-width="6"/>
+              <path d="M19 90h8v8h-8zM19 112h8v8h-8zM19 134h8v8h-8zM19 156h8v8h-8zM19 178h8v8h-8z" stroke="#214365" stroke-width="2" fill="#dcfffb"/>
+            </g>
+            <g class="two">
+              <use href="#photo" x="94" y="23"/>
+              <path d="M102 36V30H109M162 36V30H155M102 58V64H109M162 58V64H155" fill="none" stroke="white" stroke-width="2"/>
+              <rect x="18" y="180" width="150" height="30" rx="3" fill="#e1fff8"/>
+              <path d="M25 191h95M25 200h121" stroke="#2e696d" stroke-width="3.5"/>
+            </g>
+          </g>
+          <g transform="matrix(.92 .43 -.94 .445 262 16)">
+            <use href="#sheet" fill="#6588c6" fill-opacity=".22" stroke="#b2caff" stroke-width="2.3"/>
+            <g stroke="#ffb174" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" fill="none">
+              <g class="one">
+                <path d="m17 93 6 6 11-15M17 115l6 6 11-15M17 159l6 6 11-15"/>
+                <path d="M23 57q24-39 41-12t34-19M119 109c76-18 65 83 15 75m12 10-12-10 12-8"/>
+              </g>
+              <g class="two">
+                <path d="M29 113c23-28 121-28 126-2 6 27-124 29-133 7-8-22 101-41 139-2"/>
+                <path d="M150 131q45 27-11 48m3-13-3 13 16 2"/>
+                <path d="M42 66q40-3 60-1"/>
+              </g>
+            </g>
+          </g>
+          <g fill="none" stroke-width="2"><path stroke="#ffb174" d="M421 102h55"/><path stroke="#9af1e2" d="M421 186h55"/><path stroke="#e0eafa" d="M421 268h55"/></g>
+          <g font-size="21" font-weight="600">
+            <text x="486" y="109" fill="#ffbf8f">Ink</text>
+            <text x="486" y="193" fill="#9af1e2">Objects</text>
+            <text class="one" x="486" y="275" fill="white">Paper</text>
+            <text class="two" x="486" y="275" fill="white">PDF</text>
+          </g>
+        </svg>
+        <figcaption>Exploded diagram. Marks and positions are illustrative.</figcaption>
+      </figure>
+    </div>
+  </fieldset>
+  <div class="actions">
+    <span>On page 2 of the sample, zoom in on the circled “Summit cairn” row.</span>
+    <a class="primary" href="https://unstuckfile.com/sdocx-to-pdf?sample&amp;utm_source=github_pages&amp;utm_medium=referral&amp;utm_campaign=sdocx_lab">Open the sample in Unstuck ↗</a>
+  </div>
+  <section class="block explain">
+    <div class="body">
+      <div class="kicker">Reading the structure</div>
+      <h2>Two pages, one PDF</h2>
+      <p>Look at <code>page.pdfs</code> first. On page two, the first reference points to media ID 1 and PDF page index 0. That means the first page of the embedded PDF appears under the second page of the note.</p>
+      <p>The diagram separates ink for clarity. In the parser, strokes, text boxes and pictures all live in <code>page.objects</code>. The two pictures share one PNG. One uses a crop rectangle.</p>
+    </div>
+    <pre><code><i>// Node.js · read the two-page sample</i>
+import { readFileSync } from "node:fs";
+import { <b>parseSdocx</b> } from "samsung-notes";
+
+const note = parseSdocx(
+  readFileSync("hike-plan.sdocx")
+);
+const page = note.pages[1];
+const ref = page.pdfs[0];
+const pdf = note.media.get(ref.mediaId);
+
+console.log(ref.pageIndex);  <i>// 0</i>
+console.log(pdf.bytes.length); <i>// 3980</i></code></pre>
+  </section>
+  <section class="block">
+    <div class="kicker">Local verification</div>
+    <h2>Reproduce the counts</h2>
+    <ol class="steps">
+      <li>With Node.js 22 or later, clone and build the project using the first four commands below.</li>
+      <li>Save <a href="https://unstuckfile.com/samples/hike-plan.sdocx">hike-plan.sdocx</a> and <a href="https://unstuckfile.com/samples/two-notes.zip">two-notes.zip</a> in the cloned folder. Both contain fictional notes.</li>
+      <li>Run the <a href="https://github.com/leivorn/sdocx/blob/main/examples/smoke-test.mjs">local smoke test</a>. It reads those files on disk and exits with a nonzero status if a checked feature is missing.</li>
+    </ol>
+    <pre><code>git clone https://github.com/leivorn/sdocx.git
+cd sdocx
+npm install
+npm run build
+<i># Save both downloads here before the next line.</i>
+<b>node examples/smoke-test.mjs ./hike-plan.sdocx ./two-notes.zip</b></code></pre>
+    <table>
+      <caption>Expected results with samsung-notes 0.2.0</caption>
+      <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">Strokes</th><th scope="col">Text boxes</th><th scope="col">PDF on page</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>hike-plan.sdocx</code></th><td data-label="Pages">2</td><td data-label="Strokes">38</td><td data-label="Text boxes">9</td><td data-label="PDF on page">2</td></tr>
+        <tr><th scope="row"><code>Hikes/Plan.sdocx</code></th><td data-label="Pages">2</td><td data-label="Strokes">38</td><td data-label="Text boxes">9</td><td data-label="PDF on page">2</td></tr>
+        <tr><th scope="row"><code>Maps/Trail.sdocx</code></th><td data-label="Pages">1</td><td data-label="Strokes">8</td><td data-label="Text boxes">1</td><td data-label="PDF on page">1</td></tr>
+      </tbody>
+    </table>
+    <p class="fine">The last two rows are inside the ZIP. Together they contain three pages and 46 strokes. The smoke test uses <code>fflate</code> to open the outer ZIP and <code>pdf-lib</code> to check the embedded PDF. It also checks typed text, image dimensions, crops and parser warnings.</p>
+    <p class="fine">These checks cover the two generated samples only. Visual fidelity and import into Samsung Notes on a Galaxy device require separate testing.</p>
+  </section>
+</main>
+<footer>
+  <div>By Unstuck, maintainers of <code>samsung-notes</code>. Independent of Samsung.</div>
+  <nav aria-label="Open SDOCX on a phone"><a href="https://unstuckfile.com/guides/open-sdocx-file-on-android">Android guide</a><a href="https://unstuckfile.com/guides/samsung-notes-to-iphone">iPhone guide</a></nav>
+</footer>
+</body>
+</html>
